@@ -21,3 +21,4 @@ Subcontracting
 EDI
 POSDemo
 Item Variant Manager
+Supplier Items

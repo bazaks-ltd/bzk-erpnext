@@ -1,0 +1,63 @@
+Main Supplier,Fournisseur principal
+The supplier you usually buy this item from.,Le fournisseur chez qui vous achetez cet article d'habitude.
+Other suppliers,Autres fournisseurs
+none,aucun
+Add a supplier,Ajouter un fournisseur
+Items of this supplier,Articles de ce fournisseur
+Suppliers and Items,Fournisseurs et articles
+Set Supplier,Définir le fournisseur
+Link,Rattacher
+{0} item(s) linked to {1},{0} article(s) rattaché(s) à {1}
+{0} item(s) unlinked from {1},{0} article(s) détaché(s) de {1}
+{0} item(s) put back,{0} article(s) remis comme avant
+"Save the supplier first, then add its items.","Enregistrez d'abord le fournisseur, puis ajoutez ses articles."
+{0} item(s),{0} article(s)
+{0} under the minimum,{0} sous le minimum
+Add items,Ajouter des articles
+Order from this supplier,Commander chez ce fournisseur
+No item is linked to this supplier yet. Click Add items and tick its items.,Aucun article n'est encore rattaché à ce fournisseur. Cliquez sur Ajouter des articles et cochez ses articles.
+In stock,En stock
+Unlink,Détacher
+Showing {0} of {1}. Open Add items to see them all.,{0} affichés sur {1}. Ouvrez Ajouter des articles pour tout voir.
+Choose the supplier first.,Choisissez d'abord le fournisseur.
+"No item is linked to {0} yet. Open the supplier, tab Items, and click Add items.","Aucun article n'est encore rattaché à {0}. Ouvrez le fournisseur, onglet Articles, puis Ajouter des articles."
+Items of {0},Articles de {0}
+{0} item(s). Stock in {1}. Type the quantity to order; lines left at 0 are ignored.,{0} article(s). Stock dans {1}. Tapez la quantité à commander ; les lignes à 0 sont ignorées.
+Already in the order: {0},Déjà dans la commande : {0}
+Only items under the minimum ({0}),Seulement les articles sous le minimum ({0})
+Minimum,Minimum
+Last price,Dernier prix
+To order,À commander
+Add to order,Ajouter à la commande
+Type at least one quantity.,Tapez au moins une quantité.
+{0} line(s) added,{0} ligne(s) ajoutée(s)
+Supplier's Items,Articles du fournisseur
+Search or scan an item,Rechercher ou scanner un article
+Import from Excel,Importer un fichier Excel
+This page is not available on this site.,Cette page n'est pas disponible sur ce site.
+{0} of {1} items have a supplier,{0} articles sur {1} ont un fournisseur
+Their items,Ses articles
+No supplier,Sans fournisseur
+All items,Tous les articles
+"{0} items have no supplier yet. Choose a supplier, then tick its items.","{0} articles n'ont pas encore de fournisseur. Choisissez un fournisseur, puis cochez ses articles."
+Choose a supplier to see its items.,Choisissez un fournisseur pour voir ses articles.
+No item found.,Aucun article trouvé.
+No item is linked to {0} yet. Open No supplier and tick its items.,Aucun article n'est encore rattaché à {0}. Ouvrez Sans fournisseur et cochez ses articles.
+Every item has a supplier.,Tous les articles ont un fournisseur.
+Showing {0} of {1},{0} affichés sur {1}
+Show more,Afficher plus
+You can see the links but not change them.,Vous pouvez voir les rattachements mais pas les modifier.
+{0} ticked,{0} cochés
+Link to {0},Rattacher à {0}
+Add as other supplier,Ajouter comme autre fournisseur
+Undo,Annuler
+Already linked,Déjà rattachés
+"{0} item(s) already have a main supplier ({1}). Replace it with {2}, or add {2} as another supplier?","{0} article(s) ont déjà un fournisseur principal ({1}). Le remplacer par {2}, ou ajouter {2} comme autre fournisseur ?"
+Replace the main supplier,Remplacer le fournisseur principal
+Not changed,Non modifiés
+{0} is already linked to {1},{0} est déjà rattaché à {1}
+Linking items,Rattachement des articles
+Unlinking items,Détachement des articles
+Undoing,Annulation
+Supplier Items is not enabled on this site.,La gestion Fournisseurs et articles n'est pas activée sur ce site.
+You are not allowed to change items.,Vous n'avez pas le droit de modifier les articles.
