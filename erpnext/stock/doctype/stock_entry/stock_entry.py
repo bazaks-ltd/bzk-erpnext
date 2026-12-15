@@ -163,6 +163,8 @@ class StockEntry(StockController, SubcontractingInwardController):
 		total_amount: DF.Currency
 		total_incoming_value: DF.Currency
 		total_outgoing_value: DF.Currency
+		trial_customer: DF.Link | None
+		trial_end_date: DF.Date | None
 		use_multi_level_bom: DF.Check
 		value_difference: DF.Currency
 		work_order: DF.Link | None
@@ -224,6 +226,7 @@ class StockEntry(StockController, SubcontractingInwardController):
 		self.validate_uom_is_integer("uom", "qty")
 		self.validate_uom_is_integer("stock_uom", "transfer_qty")
 		self.validate_warehouse()
+		self.validate_trial_transfer()
 		self.validate_work_order()
 		self.validate_bom()
 		self.set_process_loss_qty()
@@ -693,6 +696,27 @@ class StockEntry(StockController, SubcontractingInwardController):
 
 			if not (d.s_warehouse or d.t_warehouse):
 				frappe.throw(_("At least one warehouse is mandatory"))
+
+	def validate_trial_transfer(self):
+		"""Equipment lent on trial: a transfer into a warehouse marked Equipment on Trial must say who has it and until when."""
+		if self.purpose != "Material Transfer":
+			return
+		targets = {row.t_warehouse for row in self.get("items") if row.t_warehouse and row.t_warehouse != row.s_warehouse}
+		if not targets:
+			return
+		trial = frappe.get_all(
+			"Warehouse", filters={"name": ["in", list(targets)], "is_trial_warehouse": 1}, pluck="name"
+		)
+		if not trial:
+			return
+		if not self.trial_customer:
+			frappe.throw(_("Choose the Trial Customer: who is the equipment going to?"), title=_("Equipment on Trial"))
+		if not self.trial_end_date:
+			frappe.throw(_("Set the Trial End Date."), title=_("Equipment on Trial"))
+		if getdate(self.trial_end_date) < getdate(self.posting_date):
+			frappe.throw(
+				_("The Trial End Date cannot be before the posting date."), title=_("Equipment on Trial")
+			)
 
 	def validate_work_order(self):
 		if self.purpose in (

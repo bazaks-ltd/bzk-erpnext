@@ -15,6 +15,7 @@
   "is_group",
   "parent_warehouse",
   "is_rejected_warehouse",
+  "is_trial_warehouse",
   "column_break_4",
   "account",
   "company",
@@ -261,6 +262,13 @@
    "label": "Is Rejected Warehouse"
   },
   {
+   "default": "0",
+   "description": "Stock here is lent to a customer on trial and is still yours. A transfer into this warehouse needs a Trial Customer and a Trial End Date.",
+   "fieldname": "is_trial_warehouse",
+   "fieldtype": "Check",
+   "label": "Equipment on Trial"
+  },
+  {
    "allow_in_quick_entry": 1,
    "depends_on": "eval:!doc.disabled",
    "description": "Only to be used for Subcontracting Inward.",
@@ -275,7 +283,7 @@
  "idx": 1,
  "is_tree": 1,
  "links": [],
- "modified": "2025-09-05 14:47:17.140099",
+ "modified": "2026-12-16 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Stock",
  "name": "Warehouse",

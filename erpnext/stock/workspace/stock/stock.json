@@ -694,7 +694,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Serial No and Batch",
-   "link_count": 8,
+   "link_count": 9,
    "link_type": "DocType",
    "onboard": 0,
    "type": "Card Break"
@@ -737,6 +737,16 @@
    "label": "Serial No Ledger",
    "link_count": 0,
    "link_to": "Serial No Ledger",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Equipment on Trial",
+   "link_count": 0,
+   "link_to": "Equipment on Trial",
    "link_type": "Report",
    "onboard": 0,
    "type": "Link"
@@ -789,7 +799,7 @@
    "type": "Link"
   }
  ],
- "modified": "2025-08-06 13:22:35.414711",
+ "modified": "2026-12-16 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Stock",
  "name": "Stock",
