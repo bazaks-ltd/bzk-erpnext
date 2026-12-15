@@ -170,6 +170,7 @@ class TestSupplierItems(unittest.TestCase):
 		self.assertTrue(rows[main].is_main)
 		self.assertFalse(rows[other].is_main)
 		self.assertEqual(rows[main].stock, 0)
+		self.assertTrue(rows[main].stock_uom)
 
 	# --- carry-over from the first version -----------------------------------------------------
 	def test_carry_over_is_idempotent(self):

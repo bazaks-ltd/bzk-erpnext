@@ -21,6 +21,7 @@ erpnext.supplier_items.order_dialog = async function (frm) {
 	const all = rows.map((r) => ({
 		item_code: r.item_code,
 		item_name: r.item_name,
+		uom: r.stock_uom,
 		stock: r.stock,
 		min_qty: r.min_qty,
 		rate: r.last_purchase_rate,
@@ -72,7 +73,8 @@ erpnext.supplier_items.order_dialog = async function (frm) {
 				data: all,
 				fields: [
 					{ fieldtype: "Data", fieldname: "item_code", label: __("Code"), read_only: 1, in_list_view: 1, columns: 1 },
-					{ fieldtype: "Data", fieldname: "item_name", label: __("Item"), read_only: 1, in_list_view: 1, columns: 4 },
+					{ fieldtype: "Data", fieldname: "item_name", label: __("Item"), read_only: 1, in_list_view: 1, columns: 3 },
+					{ fieldtype: "Data", fieldname: "uom", label: __("UOM"), read_only: 1, in_list_view: 1, columns: 1 },
 					{ fieldtype: "Float", fieldname: "stock", label: __("In stock"), read_only: 1, in_list_view: 1, columns: 1 },
 					{ fieldtype: "Float", fieldname: "min_qty", label: __("Minimum"), read_only: 1, in_list_view: 1, columns: 1 },
 					{ fieldtype: "Currency", fieldname: "rate", label: __("Last price"), read_only: 1, in_list_view: 1, columns: 1 },
