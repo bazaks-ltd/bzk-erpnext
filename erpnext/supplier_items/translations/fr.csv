@@ -23,7 +23,7 @@ Showing {0} of {1}. Open Add items to see them all.,{0} affichés sur {1}. Ouvre
 Choose the supplier first.,Choisissez d'abord le fournisseur.
 "No item is linked to {0} yet. Open the supplier, tab Items, and click Add items.","Aucun article n'est encore rattaché à {0}. Ouvrez le fournisseur, onglet Articles, puis Ajouter des articles."
 Items of {0},Articles de {0}
-{0} item(s). Stock in {1}. Type the quantity to order; lines left at 0 are ignored.,{0} article(s). Stock dans {1}. Tapez la quantité à commander ; les lignes à 0 sont ignorées.
+"{0} item(s). Stock in {1}. Type a number of packs (QTYPK) or boxes (QTYBOX), or the quantity to order; lines left at 0 are ignored.","{0} article(s). Stock dans {1}. Tapez un nombre de paquets (QTYPK) ou de boîtes (QTYBOX), ou la quantité à commander ; les lignes à 0 sont ignorées."
 Already in the order: {0},Déjà dans la commande : {0}
 Only items under the minimum ({0}),Seulement les articles sous le minimum ({0})
 Minimum,Minimum
@@ -62,3 +62,5 @@ Unlinking items,Détachement des articles
 Undoing,Annulation
 Supplier Items is not enabled on this site.,La gestion Fournisseurs et articles n'est pas activée sur ce site.
 You are not allowed to change items.,Vous n'avez pas le droit de modifier les articles.
+{0}: set the {1} size on the item first (Units of Measure).,{0} : indiquez d'abord la taille {1} sur la fiche article (Unités de Mesure).
+Pack,Paquet

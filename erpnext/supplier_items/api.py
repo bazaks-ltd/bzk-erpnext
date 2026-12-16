@@ -235,6 +235,9 @@ def scan(code: str):
 	)
 
 
+PACK, BOX = "Pack", "Box"
+
+
 @frappe.whitelist()
 def get_order_items(supplier: str, warehouse: str | None = None):
 	"""The supplier's order list: every item it sells (main or other) with stock, minimum and last price."""
@@ -272,7 +275,20 @@ def get_order_items(supplier: str, warehouse: str | None = None):
 		if r.parent not in reorder or r.warehouse == warehouse:
 			reorder[r.parent] = r
 
+	# units in one pack / one box, from the item's own unit conversions (0 = not set on the item)
+	sizes = {
+		(r.parent, r.uom): flt(r.conversion_factor)
+		for r in frappe.db.sql(
+			"""select parent, uom, conversion_factor from `tabUOM Conversion Detail`
+				where parenttype = 'Item' and parent in %(codes)s and uom in %(uoms)s""",
+			{"codes": codes, "uoms": [PACK, BOX]},
+			as_dict=True,
+		)
+	}
+
 	for r in rows:
+		r.pack_size = sizes.get((r.item_code, PACK), 0)
+		r.box_size = sizes.get((r.item_code, BOX), 0)
 		level = reorder.get(r.item_code)
 		r.warehouse = warehouse
 		r.stock = flt(stock.get(r.item_code))

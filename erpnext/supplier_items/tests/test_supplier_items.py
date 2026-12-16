@@ -171,6 +171,16 @@ class TestSupplierItems(unittest.TestCase):
 		self.assertFalse(rows[other].is_main)
 		self.assertEqual(rows[main].stock, 0)
 		self.assertTrue(rows[main].stock_uom)
+		self.assertEqual((rows[main].pack_size, rows[main].box_size), (0, 0))
+
+	def test_order_items_pack_and_box_sizes(self):
+		setup.pack_uom()
+		item = make_item("_SI-PB", **{MAIN: self.a})
+		item.append("uoms", {"uom": "Pack", "conversion_factor": 27})
+		item.append("uoms", {"uom": "Box", "conversion_factor": 216})
+		item.save()
+		row = api.get_order_items(self.a)[0]
+		self.assertEqual((row.pack_size, row.box_size), (27, 216))
 
 	# --- carry-over from the first version -----------------------------------------------------
 	def test_carry_over_is_idempotent(self):

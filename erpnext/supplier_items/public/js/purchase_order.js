@@ -18,9 +18,18 @@ erpnext.supplier_items.order_dialog = async function (frm) {
 	}
 	const warehouse = rows[0].warehouse;
 	const already = new Set((frm.doc.items || []).filter((r) => r.item_code).map((r) => r.item_code));
+	// "3 ×216": the number typed, then the units in one pack or box; a dash when the item has no size yet
+	const count_of = (size_field) => (value, df, options, row) => {
+		if (!row || !row[size_field]) return '<div class="text-right text-muted">–</div>';
+		return `<div class="text-right">${cint(value)} <span class="text-muted">×${row[size_field]}</span></div>`;
+	};
 	const all = rows.map((r) => ({
 		item_code: r.item_code,
 		item_name: r.item_name,
+		pack_size: r.pack_size,
+		box_size: r.box_size,
+		qty_pk: 0,
+		qty_box: 0,
 		uom: r.stock_uom,
 		stock: r.stock,
 		min_qty: r.min_qty,
@@ -28,6 +37,25 @@ erpnext.supplier_items.order_dialog = async function (frm) {
 		reorder_qty: r.reorder_qty,
 		qty: 0,
 	}));
+	// packs and boxes are only a way to type the quantity: the order line stays in the stock unit
+	function from_packs(control, fieldname) {
+		const row = control.doc;
+		const size = fieldname === "qty_pk" ? row.pack_size : row.box_size;
+		if (flt(row[fieldname]) && !size) {
+			row[fieldname] = 0;
+			control.grid_row.refresh_field(fieldname);
+			frappe.show_alert({
+				message: __("{0}: set the {1} size on the item first (Units of Measure).", [
+					row.item_code,
+					__(fieldname === "qty_pk" ? "Pack" : "Box"),
+				]),
+				indicator: "orange",
+			});
+			return;
+		}
+		row.qty = flt(row.qty_pk) * flt(row.pack_size) + flt(row.qty_box) * flt(row.box_size);
+		control.grid_row.refresh_field("qty");
+	}
 	const is_low = (r) => r.min_qty > 0 && r.stock < r.min_qty;
 	const low_count = all.filter(is_low).length;
 
@@ -39,7 +67,7 @@ erpnext.supplier_items.order_dialog = async function (frm) {
 				fieldtype: "HTML",
 				fieldname: "help",
 				options: `<p class="text-muted">${__(
-					"{0} item(s). Stock in {1}. Type the quantity to order; lines left at 0 are ignored.",
+					"{0} item(s). Stock in {1}. Type a number of packs (QTYPK) or boxes (QTYBOX), or the quantity to order; lines left at 0 are ignored.",
 					[all.length, warehouse || "-"]
 				)}${
 					already.size
@@ -73,12 +101,14 @@ erpnext.supplier_items.order_dialog = async function (frm) {
 				data: all,
 				fields: [
 					{ fieldtype: "Data", fieldname: "item_code", label: __("Code"), read_only: 1, in_list_view: 1, columns: 1 },
-					{ fieldtype: "Data", fieldname: "item_name", label: __("Item"), read_only: 1, in_list_view: 1, columns: 3 },
+					{ fieldtype: "Data", fieldname: "item_name", label: __("Item"), read_only: 1, in_list_view: 1, columns: 2 },
+					{ fieldtype: "Int", fieldname: "qty_pk", label: "QTYPK", formatter: count_of("pack_size"), in_list_view: 1, columns: 1, onchange() { from_packs(this, "qty_pk"); } },
+					{ fieldtype: "Int", fieldname: "qty_box", label: "QTYBOX", formatter: count_of("box_size"), in_list_view: 1, columns: 1, onchange() { from_packs(this, "qty_box"); } },
 					{ fieldtype: "Data", fieldname: "uom", label: __("UOM"), read_only: 1, in_list_view: 1, columns: 1 },
 					{ fieldtype: "Float", fieldname: "stock", label: __("In stock"), read_only: 1, in_list_view: 1, columns: 1 },
 					{ fieldtype: "Float", fieldname: "min_qty", label: __("Minimum"), read_only: 1, in_list_view: 1, columns: 1 },
 					{ fieldtype: "Currency", fieldname: "rate", label: __("Last price"), read_only: 1, in_list_view: 1, columns: 1 },
-					{ fieldtype: "Float", fieldname: "qty", label: __("To order"), in_list_view: 1, columns: 2 },
+					{ fieldtype: "Float", fieldname: "qty", label: __("To order"), in_list_view: 1, columns: 1 },
 				],
 			},
 		],
@@ -93,7 +123,10 @@ erpnext.supplier_items.order_dialog = async function (frm) {
 			frm.doc.items = (frm.doc.items || []).filter((r) => r.item_code);
 			for (const r of picked) {
 				const row = frm.add_child("items");
+				frm.refresh_field("items"); // the new row must exist on screen before its values change
 				await frappe.model.set_value(row.doctype, row.name, "item_code", r.item_code);
+				// stock, minimum and the typed quantity are in the stock unit, so the line must be too
+				if (row.uom !== r.uom) await frappe.model.set_value(row.doctype, row.name, "uom", r.uom);
 				await frappe.model.set_value(row.doctype, row.name, "qty", flt(r.qty));
 				if (frm.doc.schedule_date && !row.schedule_date) {
 					await frappe.model.set_value(row.doctype, row.name, "schedule_date", frm.doc.schedule_date);

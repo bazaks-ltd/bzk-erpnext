@@ -47,10 +47,18 @@ def custom_fields():
 	return fields
 
 
+def pack_uom():
+	"""The order list counts packs and boxes through the item's "Pack" and "Box" conversions."""
+	for uom in ("Pack", "Box"):
+		if not frappe.db.exists("UOM", uom):
+			frappe.get_doc({"doctype": "UOM", "uom_name": uom, "must_be_whole_number": 1}).insert(ignore_permissions=True)
+
+
 def after_migrate():
 	if not is_enabled():
 		return
 	create_custom_fields(custom_fields(), update=True)
+	pack_uom()
 	load_translations()
 	carry_over_existing_links()
 
