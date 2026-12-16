@@ -18,14 +18,9 @@ erpnext.supplier_items.order_dialog = async function (frm) {
 	}
 	const warehouse = rows[0].warehouse;
 	const already = new Set((frm.doc.items || []).filter((r) => r.item_code).map((r) => r.item_code));
-	// "3 ×216": the number typed, then the units in one pack or box; a dash when the item has no size yet
-	const count_of = (size_field) => (value, df, options, row) => {
-		if (!row || !row[size_field]) return '<div class="text-right text-muted">–</div>';
-		return `<div class="text-right">${cint(value)} <span class="text-muted">×${row[size_field]}</span></div>`;
-	};
 	const all = rows.map((r) => ({
 		item_code: r.item_code,
-		item_name: r.item_name,
+		item_name: r.item_name || r.item_code,
 		pack_size: r.pack_size,
 		box_size: r.box_size,
 		qty_pk: 0,
@@ -37,88 +32,24 @@ erpnext.supplier_items.order_dialog = async function (frm) {
 		reorder_qty: r.reorder_qty,
 		qty: 0,
 	}));
-	// packs and boxes are only a way to type the quantity: the order line stays in the stock unit
-	function from_packs(control, fieldname) {
-		const row = control.doc;
-		const size = fieldname === "qty_pk" ? row.pack_size : row.box_size;
-		if (flt(row[fieldname]) && !size) {
-			row[fieldname] = 0;
-			control.grid_row.refresh_field(fieldname);
-			frappe.show_alert({
-				message: __("{0}: set the {1} size on the item first (Units of Measure).", [
-					row.item_code,
-					__(fieldname === "qty_pk" ? "Pack" : "Box"),
-				]),
-				indicator: "orange",
-			});
-			return;
-		}
-		row.qty = flt(row.qty_pk) * flt(row.pack_size) + flt(row.qty_box) * flt(row.box_size);
-		control.grid_row.refresh_field("qty");
-	}
 	const is_low = (r) => r.min_qty > 0 && r.stock < r.min_qty;
 	const low_count = all.filter(is_low).length;
+	const esc = (value) => frappe.utils.escape_html(String(value ?? ""));
+	const number = (value) => format_number(value, null, value % 1 ? 3 : 0);
 
+	// Our own full-width table: the standard form grid cuts long names and shows only a few products.
 	const d = new frappe.ui.Dialog({
 		title: __("Items of {0}", [frm.doc.supplier]),
 		size: "extra-large",
-		fields: [
-			{
-				fieldtype: "HTML",
-				fieldname: "help",
-				options: `<p class="text-muted">${__(
-					"{0} item(s). Stock in {1}. Type a number of packs (QTYPK) or boxes (QTYBOX), or the quantity to order; lines left at 0 are ignored.",
-					[all.length, warehouse || "-"]
-				)}${
-					already.size
-						? `<br><span class="text-warning">${__("Already in the order: {0}", [[...already].join(", ")])}</span>`
-						: ""
-				}</p>`,
-			},
-			{
-				fieldtype: "Check",
-				fieldname: "only_low",
-				label: __("Only items under the minimum ({0})", [low_count]),
-				hidden: !low_count,
-				onchange() {
-					const only = d.get_value("only_low");
-					const data = only
-						? all.filter(is_low).map((r) => {
-								if (!r.qty) r.qty = r.reorder_qty || Math.max(r.min_qty - r.stock, 0);
-								return r;
-						  })
-						: all;
-					d.fields_dict.lines.df.data = data;
-					d.fields_dict.lines.grid.refresh();
-				},
-			},
-			{
-				fieldtype: "Table",
-				fieldname: "lines",
-				cannot_add_rows: 1,
-				cannot_delete_rows: 1,
-				in_place_edit: 1,
-				data: all,
-				fields: [
-					{ fieldtype: "Data", fieldname: "item_code", label: __("Code"), read_only: 1, in_list_view: 1, columns: 1 },
-					{ fieldtype: "Data", fieldname: "item_name", label: __("Item"), read_only: 1, in_list_view: 1, columns: 2 },
-					{ fieldtype: "Int", fieldname: "qty_pk", label: "QTYPK", formatter: count_of("pack_size"), in_list_view: 1, columns: 1, onchange() { from_packs(this, "qty_pk"); } },
-					{ fieldtype: "Int", fieldname: "qty_box", label: "QTYBOX", formatter: count_of("box_size"), in_list_view: 1, columns: 1, onchange() { from_packs(this, "qty_box"); } },
-					{ fieldtype: "Data", fieldname: "uom", label: __("UOM"), read_only: 1, in_list_view: 1, columns: 1 },
-					{ fieldtype: "Float", fieldname: "stock", label: __("In stock"), read_only: 1, in_list_view: 1, columns: 1 },
-					{ fieldtype: "Float", fieldname: "min_qty", label: __("Minimum"), read_only: 1, in_list_view: 1, columns: 1 },
-					{ fieldtype: "Currency", fieldname: "rate", label: __("Last price"), read_only: 1, in_list_view: 1, columns: 1 },
-					{ fieldtype: "Float", fieldname: "qty", label: __("To order"), in_list_view: 1, columns: 1 },
-				],
-			},
-		],
+		fields: [{ fieldtype: "HTML", fieldname: "body" }],
 		primary_action_label: __("Add to order"),
 		async primary_action() {
-			const picked = (d.fields_dict.lines.df.data || []).filter((r) => flt(r.qty) > 0);
+			const picked = all.filter((r) => flt(r.qty) > 0);
 			if (!picked.length) {
 				frappe.msgprint(__("Type at least one quantity."));
 				return;
 			}
+			d.get_primary_btn().prop("disabled", true);
 			// drop the empty first row a new order starts with
 			frm.doc.items = (frm.doc.items || []).filter((r) => r.item_code);
 			for (const r of picked) {
@@ -137,6 +68,124 @@ erpnext.supplier_items.order_dialog = async function (frm) {
 			frappe.show_alert({ message: __("{0} line(s) added", [picked.length]), indicator: "green" });
 		},
 	});
+
+	// "×216" under the box: the units in one pack or box; a dash when the item has no size yet
+	const count_input = (r, i, field, size) =>
+		size
+			? `<input type="number" min="0" step="1" inputmode="numeric" data-i="${i}" data-field="${field}" value="${r[field] || ""}">
+				<small>×${number(size)}</small>`
+			: `<span class="text-muted" title="${esc(
+					__("{0}: set the {1} size on the item first (Units of Measure).", [
+						r.item_code,
+						__(field === "qty_pk" ? "Pack" : "Box"),
+					])
+			  )}">–</span>`;
+	const body = d.fields_dict.body.$wrapper;
+	body.html(`
+		<div class="si-top">
+			<input type="search" class="form-control si-search" placeholder="${esc(__("Search or scan an item"))}">
+			${
+				low_count
+					? `<label><input type="checkbox" class="si-low"> ${esc(__("Only items under the minimum ({0})", [low_count]))}</label>`
+					: ""
+			}
+			<span class="text-muted">${esc(__("{0} item(s)", [all.length]))} · ${esc(warehouse || "-")}</span>
+		</div>
+		${
+			already.size
+				? `<p class="text-warning">${esc(__("Already in the order: {0}", [[...already].join(", ")]))}</p>`
+				: ""
+		}
+		<div class="si-scroll"><table class="si-table">
+			<thead><tr>
+				<th class="si-name">${esc(__("Item"))}</th><th>QTYPK</th><th>QTYBOX</th><th>${esc(__("To order"))}</th>
+				<th>${esc(__("UOM"))}</th><th>${esc(__("In stock"))}</th><th>${esc(__("Minimum"))}</th><th>${esc(__("Last price"))}</th>
+			</tr></thead>
+			<tbody>${all
+				.map(
+					(r, i) => `<tr data-row="${i}">
+						<td class="si-name">${esc(r.item_name)}<small>${esc(r.item_code)}</small></td>
+						<td>${count_input(r, i, "qty_pk", r.pack_size)}</td>
+						<td>${count_input(r, i, "qty_box", r.box_size)}</td>
+						<td><input type="number" min="0" step="any" inputmode="decimal" data-i="${i}" data-field="qty"></td>
+						<td>${esc(r.uom)}</td>
+						<td class="${is_low(r) ? "text-danger" : ""}">${number(r.stock)}</td>
+						<td>${number(r.min_qty)}</td>
+						<td>${format_currency(r.rate, frm.doc.currency)}</td>
+					</tr>`
+				)
+				.join("")}</tbody>
+		</table></div>`);
+
+	const qty_input = (i) => body.find(`input[data-i="${i}"][data-field="qty"]`);
+	const mark = (i) => body.find(`tr[data-row="${i}"]`).toggleClass("si-picked", flt(all[i].qty) > 0);
+	function filter_rows() {
+		const words = (body.find(".si-search").val() || "").toLowerCase().split(/\s+/).filter(Boolean);
+		const only = body.find(".si-low").is(":checked");
+		all.forEach((r, i) => {
+			const text = `${r.item_code} ${r.item_name}`.toLowerCase();
+			const show = words.every((w) => text.includes(w)) && (!only || is_low(r));
+			body.find(`tr[data-row="${i}"]`).toggle(show);
+		});
+	}
+	body.on("input", ".si-search", filter_rows);
+	body.on("change", ".si-low", function () {
+		if (this.checked) {
+			all.forEach((r, i) => {
+				if (!is_low(r) || r.qty) return;
+				r.qty = r.reorder_qty || Math.max(r.min_qty - r.stock, 0);
+				qty_input(i).val(r.qty || "");
+				mark(i);
+			});
+		}
+		filter_rows();
+	});
+	// packs and boxes are only a way to type the quantity: the order line stays in the stock unit
+	body.on("input", "input[data-field]", function () {
+		const i = cint(this.dataset.i);
+		const r = all[i];
+		r[this.dataset.field] = flt(this.value);
+		if (this.dataset.field !== "qty") {
+			r.qty = r.qty_pk * flt(r.pack_size) + r.qty_box * flt(r.box_size);
+			qty_input(i).val(r.qty || "");
+		}
+		mark(i);
+	});
+	// Enter goes to the same box on the next product shown
+	body.on("keydown", "input[data-field]", function (e) {
+		if (e.key !== "Enter") return;
+		e.preventDefault();
+		e.stopPropagation();
+		$(this).closest("tr").nextAll("tr:visible").find(`input[data-field="${this.dataset.field}"]`).first().focus().select();
+	});
+
+	d.$wrapper.addClass("supplier-items-dialog");
+	d.$wrapper.find(".modal-dialog").css("max-width", "min(1500px, 96vw)");
+	d.$wrapper.append(`<style>
+		.supplier-items-dialog .modal-body > *, .supplier-items-dialog .form-layout, .supplier-items-dialog .form-page,
+		.supplier-items-dialog .form-section, .supplier-items-dialog .section-body, .supplier-items-dialog .form-column {
+			max-width: none !important; width: 100%; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0;
+		}
+		.supplier-items-dialog .modal-body { padding: 12px 20px; }
+		.supplier-items-dialog .si-table td:not(.si-name) small { display: inline-block; width: 40px; text-align: left; margin-left: 4px; }
+		.supplier-items-dialog .si-top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 8px; }
+		.supplier-items-dialog .si-top label { margin: 0; }
+		.supplier-items-dialog .si-search { max-width: 340px; }
+		.supplier-items-dialog .si-scroll { max-height: calc(100vh - 260px); overflow: auto; }
+		.supplier-items-dialog .si-table { width: 100%; }
+		.supplier-items-dialog .si-table th { position: sticky; top: 0; background: var(--modal-bg, var(--card-bg)); }
+		.supplier-items-dialog .si-table th, .supplier-items-dialog .si-table td {
+			padding: 4px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border-color);
+		}
+		.supplier-items-dialog .si-table .si-name { text-align: left; white-space: normal; width: 100%; min-width: 220px; }
+		.supplier-items-dialog .si-table td.si-name { font-size: var(--text-lg); font-weight: 500; }
+		.supplier-items-dialog .si-table small { display: block; color: var(--text-muted); font-size: var(--text-xs); font-weight: 400; }
+		.supplier-items-dialog .si-table input {
+			width: 80px; text-align: right; padding: 4px 6px; border: 1px solid var(--border-color);
+			border-radius: var(--border-radius); background: var(--control-bg); color: var(--text-color);
+		}
+		.supplier-items-dialog tr.si-picked td { background: var(--highlight-color); }
+	</style>`);
 	d.show();
 };
 
