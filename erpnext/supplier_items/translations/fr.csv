@@ -64,3 +64,6 @@ Supplier Items is not enabled on this site.,La gestion Fournisseurs et articles 
 You are not allowed to change items.,Vous n'avez pas le droit de modifier les articles.
 {0}: set the {1} size on the item first (Units of Measure).,{0} : indiquez d'abord la taille {1} sur la fiche article (Unités de Mesure).
 Pack,Paquet
+Discount %,Remise %
+Discount Rs,Remise Rs
+VAT,TVA

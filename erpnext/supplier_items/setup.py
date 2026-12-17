@@ -54,10 +54,37 @@ def pack_uom():
 			frappe.get_doc({"doctype": "UOM", "uom_name": uom, "must_be_whole_number": 1}).insert(ignore_permissions=True)
 
 
+# Purchase order lines: the supplier invoice has a discount and a VAT rate per line, so the order shows
+# them as columns instead of hiding them in the row details. (fieldname, label, columns)
+ORDER_LINE_COLUMNS = (
+	("discount_percentage", "Discount %", 2),
+	("discount_amount", "Discount Rs", 2),
+	("item_tax_template", "VAT", 3),
+)
+# the required-by date and the warehouse repeat the order's own values on every line and take grid columns
+ORDER_LINE_HIDDEN = ("schedule_date", "warehouse")
+
+
+def order_line_columns():
+	"""Property Setters on Purchase Order Item: show discount (% or Rs) and VAT on every line."""
+	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+	for fieldname, label, columns in ORDER_LINE_COLUMNS:
+		for prop, value, kind in (
+			("in_list_view", 1, "Check"),
+			("columns", columns, "Int"),
+			("label", label, "Data"),
+		):
+			make_property_setter("Purchase Order Item", fieldname, prop, value, kind, validate_fields_for_doctype=False)
+	for fieldname in ORDER_LINE_HIDDEN:
+		make_property_setter("Purchase Order Item", fieldname, "in_list_view", 0, "Check", validate_fields_for_doctype=False)
+
+
 def after_migrate():
 	if not is_enabled():
 		return
 	create_custom_fields(custom_fields(), update=True)
+	order_line_columns()
 	pack_uom()
 	load_translations()
 	carry_over_existing_links()
